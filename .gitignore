@@ -1,0 +1,10 @@
+
+# Python virtual environment
+venv/
+.venv/
+
+Environment variables and secrets
+.env
+
+VS Code
+.vscode/
