@@ -9,7 +9,6 @@
         <p class="muted">Create lists and track your open tasks.</p>
     </div>
 
-    {# TODO(LuckyME!): Connect create_list validation & feedback #}
     <form method="post" action="{{ url_for('lists.create_list') }}" class="inline-create-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <label class="sr-only" for="new-list-name">New list name</label>
@@ -28,11 +27,32 @@
                         <span class="badge">{{ todo_list.open_items_count }} open</span>
                     </div>
                     <div class="list-actions">
-                        {# TODO(LuckyME!): Rename UI & delete confirmation step #}
-                        <form method="post" action="{{ url_for('lists.delete_list', list_id=todo_list.id) }}" class="inline-form" data-confirm="Delete '{{ todo_list.name }}' and all its items?">
-                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <button type="submit" class="btn btn-danger btn-sm">Delete</button>
-                        </form>
+                        <details class="action-disclosure">
+                            <summary class="btn btn-secondary btn-sm">Rename</summary>
+                            <form method="post" action="{{ url_for('lists.rename_list', list_id=todo_list.id) }}" class="disclosure-panel">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <label class="sr-only" for="rename-list-{{ todo_list.id }}">New name for {{ todo_list.name }}</label>
+                                <input id="rename-list-{{ todo_list.id }}" name="name" type="text" maxlength="120" required value="{{ todo_list.name }}">
+                                <div class="disclosure-actions">
+                                    <button type="submit" class="btn btn-primary btn-sm">Save</button>
+                                    <button type="button" class="btn btn-secondary btn-sm" data-close-details>Cancel</button>
+                                </div>
+                            </form>
+                        </details>
+
+                        <details class="action-disclosure">
+                            <summary class="btn btn-danger btn-sm">Delete</summary>
+                            <div class="disclosure-panel confirm-panel">
+                                <p class="confirm-text">Delete "{{ todo_list.name }}" and all its items?</p>
+                                <div class="disclosure-actions">
+                                    <form method="post" action="{{ url_for('lists.delete_list', list_id=todo_list.id) }}" class="inline-form">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-danger btn-sm">Confirm delete</button>
+                                    </form>
+                                    <button type="button" class="btn btn-secondary btn-sm" data-close-details>Cancel</button>
+                                </div>
+                            </div>
+                        </details>
                     </div>
                 </header>
 
