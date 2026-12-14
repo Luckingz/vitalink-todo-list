@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}My Lists · Vitalink To-Do{% endblock %}
+
+{% block content %}
+<section class="dashboard-header">
+    <div>
+        <h1>My To-Do Lists</h1>
+        <p class="muted">Create lists and track your open tasks.</p>
+    </div>
+
+    {# TODO(LuckyME!): Connect create_list validation & feedback #}
+    <form method="post" action="{{ url_for('lists.create_list') }}" class="inline-create-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="sr-only" for="new-list-name">New list name</label>
+        <input id="new-list-name" name="name" type="text" maxlength="120" required placeholder="New list name...">
+        <button type="submit" class="btn btn-primary">Add list</button>
+    </form>
+</section>
+
+{% if todo_lists %}
+    <div class="lists-grid">
+        {% for todo_list in todo_lists %}
+            <article class="list-card">
+                <header class="list-card-header">
+                    <div>
+                        <h2>{{ todo_list.name }}</h2>
+                        <span class="badge">{{ todo_list.open_items_count }} open</span>
+                    </div>
+                    <div class="list-actions">
+                        {# TODO(LuckyME!): Rename UI & delete confirmation step #}
+                        <form method="post" action="{{ url_for('lists.delete_list', list_id=todo_list.id) }}" class="inline-form" data-confirm="Delete '{{ todo_list.name }}' and all its items?">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                        </form>
+                    </div>
+                </header>
+
+                {# TODO(Clem & RiskMarshal): Render items with edit, toggle done/open, and delete #}
+                <ul class="items-list">
+                    {% for item in todo_list.items %}
+                        <li class="item-row {% if item.is_done %}item-done{% endif %}">
+                            <span class="item-text">{{ item.text }}</span>
+                        </li>
+                    {% else %}
+                        <li class="muted">No items yet.</li>
+                    {% endfor %}
+                </ul>
+
+                <form method="post" action="{{ url_for('items.create_item', list_id=todo_list.id) }}" class="inline-create-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <label class="sr-only" for="item-text-{{ todo_list.id }}">Add item</label>
+                    <input id="item-text-{{ todo_list.id }}" name="text" type="text" maxlength="500" required placeholder="Add an item...">
+                    <button type="submit" class="btn btn-secondary btn-sm">Add</button>
+                </form>
+            </article>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="empty-state">
+        <p>You don't have any to-do lists yet. Create your first one above!</p>
+    </div>
+{% endif %}
+{% endblock %}
