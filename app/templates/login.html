@@ -7,12 +7,11 @@
     <h1>Log in</h1>
     <p class="muted">Access your to-do lists from any device.</p>
 
-    {# TODO(Bernard): Wire up field-level validation & clear error messages #}
-    <form method="post" action="{{ url_for('auth.login') }}" class="stack-form" novalidate>
+    <form method="post" action="{{ url_for('auth.login', next=request.args.get('next')) }}" class="stack-form" novalidate>
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
         <label for="identifier">Email or username</label>
-        <input id="identifier" name="identifier" type="text" required autocomplete="username" placeholder="you@example.com">
+        <input id="identifier" name="identifier" type="text" value="{{ identifier or '' }}" maxlength="255" required autocomplete="username" autofocus placeholder="you@example.com">
 
         <label for="password">Password</label>
         <input id="password" name="password" type="password" required autocomplete="current-password" placeholder="Enter your password">

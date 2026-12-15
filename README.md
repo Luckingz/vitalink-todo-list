@@ -9,7 +9,7 @@ A multi-user to-do list web application built with **Flask**, **PostgreSQL**, an
 - **Live URL:** _TBD (deploy `main` to Render / Railway / Fly.io over HTTPS)_
 - **Repository:** https://github.com/Luckingz/vitalink-todo-list
 - **Test Account (for judges):** _TBD — create after deployment with >= 1 list and a mix of open & done items_
-- **Known Issues:** _None recorded yet (scaffold phase on `develop`)_
+- **Known Issues:** _None currently known. Auth, lists, items and cross-user isolation are implemented and covered by pytest on SQLite and PostgreSQL._
 
 ---
 
@@ -19,6 +19,17 @@ A multi-user to-do list web application built with **Flask**, **PostgreSQL**, an
 - **Database:** PostgreSQL (`psycopg` v3) in development/production; SQLite in-memory for fast `pytest` runs
 - **Frontend:** Jinja2 server-rendered templates + responsive CSS (mobile & desktop)
 - **WSGI Server:** Gunicorn (`Procfile` included)
+
+### Implementation Status
+
+- **Authentication:** sign up, log in/out, permanent sessions, safe `next` redirects and clear validation errors.
+- **Lists:** create, rename and delete (with confirmation); users only ever see their own lists.
+- **Items:** add, edit text, toggle done/open, delete, visual done styling, done items sorted last, and open-item counts per list.
+- **Authorization:** every list/item lookup is ownership-scoped; cross-user URL or POST attempts return `403`/`404`.
+- **Database:** PostgreSQL via `DATABASE_URL`; Alembic migration committed under `migrations/`; SQLite in-memory for tests.
+- **Tests:** `pytest` covers auth, lists, items, persistence and cross-user isolation on SQLite or PostgreSQL.
+
+> Tags, priorities and due dates are **not** part of the confirmed scaffold contract in this repository, so they are intentionally not implemented here. The shared roadmap and the 12/14 December meeting notes were not available during this work; confirm scope with the roadmap/PR lead before adding extra fields.
 
 ---
 
@@ -38,6 +49,7 @@ vitalink-todo-list/
 │   ├── models/                    # Data Lead: User, TodoList, Item, ownership helpers
 │   ├── static/                    # Responsive CSS & progressive JS
 │   └── templates/                 # base, auth, dashboard, and error templates
+├── migrations/                    # Alembic schema migrations (Data Lead)
 ├── tests/                         # Kephar Moses (QA) & feature tests
 ├── config.py                      # Environment configs (development, testing, production)
 ├── run.py                         # WSGI entrypoint
@@ -103,12 +115,11 @@ DATABASE_URL=postgresql+psycopg://postgres:postgres@localhost:5432/vitalink_todo
 ```
 
 ### 5. Initialize the Database
-Create the PostgreSQL database (`vitalink_todo`), then initialize/run migrations:
+Create the PostgreSQL database (`vitalink_todo`), then apply the committed migration:
 ```bash
-flask db init      # only once by Data Lead and committed to develop
-flask db migrate -m "Initial schema"
 flask db upgrade
 ```
+Only the Data Lead should create new migrations (`flask db init` / `flask db migrate`) and commit them to `develop`.
 
 ### 6. Run the App
 ```bash
@@ -118,6 +129,11 @@ Visit `http://127.0.0.1:5000`.
 
 ### 7. Run Tests
 ```bash
+pytest -v
+```
+Tests use fast in-memory SQLite by default. To run the same suite against PostgreSQL, set a dedicated test database whose name contains `test` (the fixture refuses to drop tables in any other database):
+```bash
+export TEST_DATABASE_URL="postgresql+psycopg://postgres:postgres@localhost:5432/vitalink_test"
 pytest -v
 ```
 

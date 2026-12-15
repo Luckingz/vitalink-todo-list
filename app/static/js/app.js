@@ -6,3 +6,20 @@ document.addEventListener("submit", (event) => {
         event.preventDefault();
     }
 });
+
+// Close menus and inline editors when clicking elsewhere or pressing Escape.
+document.addEventListener("click", (event) => {
+    document.querySelectorAll("details[open]").forEach((details) => {
+        if (!details.contains(event.target)) {
+            details.removeAttribute("open");
+        }
+    });
+});
+
+document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+        document.querySelectorAll("details[open]").forEach((details) => {
+            details.removeAttribute("open");
+        });
+    }
+});

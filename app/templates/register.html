@@ -7,18 +7,18 @@
     <h1>Create your account</h1>
     <p class="muted">Start organizing your lists securely.</p>
 
-    {# TODO(Bernard): Wire up field-level validation, duplicate account errors, and password confirmation #}
     <form method="post" action="{{ url_for('auth.register') }}" class="stack-form" novalidate>
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
         <label for="email">Email</label>
-        <input id="email" name="email" type="email" required autocomplete="email" placeholder="you@example.com">
+        <input id="email" name="email" type="email" value="{{ form.email or '' }}" maxlength="255" required autocomplete="email" placeholder="you@example.com">
 
         <label for="username">Username (optional)</label>
-        <input id="username" name="username" type="text" autocomplete="username" placeholder="yourname">
+        <input id="username" name="username" type="text" value="{{ form.username or '' }}" maxlength="80" autocomplete="username" placeholder="yourname">
 
         <label for="password">Password</label>
-        <input id="password" name="password" type="password" required autocomplete="new-password" placeholder="Choose a strong password">
+        <input id="password" name="password" type="password" minlength="8" maxlength="72" required autocomplete="new-password" placeholder="At least 8 characters">
+        <p class="field-hint">Use at least 8 characters.</p>
 
         <button type="submit" class="btn btn-primary">Sign up</button>
     </form>

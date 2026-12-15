@@ -4,9 +4,10 @@ import os
 
 from dotenv import load_dotenv
 from flask import Flask, jsonify, render_template
+from flask_wtf.csrf import CSRFError
 from werkzeug.middleware.proxy_fix import ProxyFix
 
-from config import config_by_name
+from config import DEFAULT_SECRET_KEY, config_by_name
 from app.extensions import bcrypt, csrf, db, limiter, login_manager, migrate
 
 
@@ -20,8 +21,12 @@ def create_app(config_name: str | None = None) -> Flask:
     app.config.from_object(cfg)
 
     if env_name == "production":
-        if not os.environ.get("SECRET_KEY"):
-            raise RuntimeError("SECRET_KEY must be set in production.")
+        secret_key = app.config.get("SECRET_KEY") or ""
+        if secret_key == DEFAULT_SECRET_KEY or len(secret_key) < 32:
+            raise RuntimeError(
+                "SECRET_KEY must be a strong, random value of at least 32 characters "
+                "in production."
+            )
         if not app.config.get("SQLALCHEMY_DATABASE_URI"):
             raise RuntimeError("DATABASE_URL must be set in production.")
         # Respect X-Forwarded-* headers behind Render/Railway/Fly.io HTTPS proxies.
@@ -67,6 +72,12 @@ def _register_blueprints(app: Flask) -> None:
 
 
 def _register_error_handlers(app: Flask) -> None:
+    @app.errorhandler(400)
+    @app.errorhandler(CSRFError)
+    def bad_request(error):
+        description = getattr(error, "description", None)
+        return render_template("errors/400.html", reason=description), 400
+
     @app.errorhandler(403)
     def forbidden(_error):
         return render_template("errors/403.html"), 403
@@ -74,6 +85,15 @@ def _register_error_handlers(app: Flask) -> None:
     @app.errorhandler(404)
     def not_found(_error):
         return render_template("errors/404.html"), 404
+
+    @app.errorhandler(429)
+    def rate_limited(_error):
+        return render_template("errors/429.html"), 429
+
+    @app.errorhandler(500)
+    def internal_error(_error):
+        db.session.rollback()
+        return render_template("errors/500.html"), 500
 
 
 def _register_security_headers(app: Flask) -> None:

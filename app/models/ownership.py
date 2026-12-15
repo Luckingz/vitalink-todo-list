@@ -5,6 +5,8 @@ can never read or mutate another user's records by editing URLs or API payloads.
 """
 
 from flask import abort
+from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 
 from app.extensions import db
 from app.models.item import Item
@@ -13,11 +15,13 @@ from app.models.todo_list import TodoList
 
 def get_user_lists(user_id: int) -> list[TodoList]:
     """Return all lists belonging strictly to `user_id`, newest first."""
-    return (
-        db.session.query(TodoList)
-        .filter(TodoList.user_id == user_id)
-        .order_by(TodoList.created_at.desc())
-        .all()
+    return list(
+        db.session.scalars(
+            select(TodoList)
+            .where(TodoList.user_id == user_id)
+            .options(selectinload(TodoList.items))
+            .order_by(TodoList.created_at.desc(), TodoList.id.desc())
+        )
     )
 
 
