@@ -11,7 +11,7 @@ class Item(db.Model):
     __tablename__ = "items"
 
     id = db.Column(db.Integer, primary_key=True)
-    text = db.Column(db.String(500), nullable=False)
+    title = db.Column(db.String(500), nullable=False)
     is_done = db.Column(db.Boolean, nullable=False, default=False, index=True)
     list_id = db.Column(
         db.Integer,

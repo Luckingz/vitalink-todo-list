@@ -36,8 +36,8 @@ def test_models_persist_counts_and_cascade_delete(db):
     db.session.add(todo_list)
     db.session.commit()
 
-    item_open = Item(text="Buy milk", list_id=todo_list.id, is_done=False)
-    item_done = Item(text="Buy bread", list_id=todo_list.id, is_done=True)
+    item_open = Item(title="Buy milk", list_id=todo_list.id, is_done=False)
+    item_done = Item(title="Buy bread", list_id=todo_list.id, is_done=True)
     db.session.add_all([item_open, item_done])
     db.session.commit()
 
@@ -85,7 +85,7 @@ def test_ownership_helpers_isolate_user_items(db):
     db.session.add(alice_list)
     db.session.commit()
 
-    alice_item = Item(text="Secret task", list_id=alice_list.id)
+    alice_item = Item(title="Secret task", list_id=alice_list.id)
     db.session.add(alice_item)
     db.session.commit()
 
