@@ -8,6 +8,9 @@ from dotenv import load_dotenv
 load_dotenv()
 
 DEFAULT_SECRET_KEY = "dev-only-insecure-secret-key-change-me"
+PLACEHOLDER_SECRET_KEYS = frozenset(
+    {DEFAULT_SECRET_KEY, "replace-with-a-random-secret-key"}
+)
 
 
 def _normalize_database_url(url: str | None) -> str | None:

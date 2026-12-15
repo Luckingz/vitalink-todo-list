@@ -7,7 +7,7 @@ from flask import Flask, jsonify, render_template
 from flask_wtf.csrf import CSRFError
 from werkzeug.middleware.proxy_fix import ProxyFix
 
-from config import DEFAULT_SECRET_KEY, config_by_name
+from config import PLACEHOLDER_SECRET_KEYS, config_by_name
 from app.extensions import bcrypt, csrf, db, limiter, login_manager, migrate
 
 
@@ -22,7 +22,7 @@ def create_app(config_name: str | None = None) -> Flask:
 
     if env_name == "production":
         secret_key = app.config.get("SECRET_KEY") or ""
-        if secret_key == DEFAULT_SECRET_KEY or len(secret_key) < 32:
+        if secret_key in PLACEHOLDER_SECRET_KEYS or len(secret_key) < 32:
             raise RuntimeError(
                 "SECRET_KEY must be a strong, random value of at least 32 characters "
                 "in production."
