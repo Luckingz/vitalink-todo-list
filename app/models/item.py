@@ -12,6 +12,7 @@ class Item(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     title = db.Column(db.String(500), nullable=False)
+    text = db.synonym("title")
     is_done = db.Column(db.Boolean, nullable=False, default=False, index=True)
     list_id = db.Column(
         db.Integer,
