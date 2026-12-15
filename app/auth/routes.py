@@ -51,7 +51,7 @@ def _find_user(identifier: str) -> User | None:
 
 
 @auth_bp.route("/register", methods=["GET", "POST"])
-@limiter.limit("5 per minute")
+@limiter.limit("5 per minute", methods=["POST"])
 def register():
     """Render and handle user registration."""
     if current_user.is_authenticated:
@@ -124,7 +124,7 @@ def register():
 
 
 @auth_bp.route("/login", methods=["GET", "POST"])
-@limiter.limit("10 per minute")
+@limiter.limit("10 per minute", methods=["POST"])
 def login():
     """Render and handle user login."""
     if current_user.is_authenticated:
