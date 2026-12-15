@@ -13,14 +13,18 @@ from app.models import User
 def _guard_test_database() -> None:
     """Refuse to point the destructive test suite at a non-test database."""
     url = (os.environ.get("TEST_DATABASE_URL") or "").strip()
-    if not url or url.startswith("sqlite"):
+    if not url:
         return
     if url.startswith("postgres://"):
         url = "postgresql+psycopg://" + url[len("postgres://") :]
     elif url.startswith("postgresql://"):
         url = "postgresql+psycopg://" + url[len("postgresql://") :]
 
-    database = make_url(url).database or ""
+    parsed = make_url(url)
+    database = parsed.database or ""
+    # In-memory SQLite is created and discarded per test, so it is always safe.
+    if parsed.get_backend_name() == "sqlite" and database in ("", ":memory:"):
+        return
     if "test" not in database.lower():
         raise RuntimeError(
             "TEST_DATABASE_URL must point to a test database "
