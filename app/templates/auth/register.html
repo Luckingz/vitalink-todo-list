@@ -1,0 +1,77 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Create Account | VITALINK</title>
+</head>
+
+<body>
+
+    <h1>Create Your Account</h1>
+
+    <!-- Display flash messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <p class="{{ category }}">{{ message }}</p>
+        {% endfor %}
+    {% endwith %}
+
+    <!-- Registration form -->
+    <form method="POST" action="{{ url_for('auth.register') }}">
+
+        <!-- CSRF protection -->
+        <input
+            type="hidden"
+            name="csrf_token"
+            value="{{ csrf_token() }}"
+        >
+
+        <label for="username">Username</label><br>
+        <input
+            type="text"
+            id="username"
+            name="username"
+            required
+            maxlength="100"
+        ><br><br>
+
+        <label for="email">Email Address</label><br>
+        <input
+            type="email"
+            id="email"
+            name="email"
+            required
+            maxlength="100"
+        ><br><br>
+
+        <label for="password">Password</label><br>
+        <input
+            type="password"
+            id="password"
+            name="password"
+            minlength="8"
+            required
+        ><br><br>
+
+        <label for="confirm_password">Confirm Password</label><br>
+        <input
+            type="password"
+            id="confirm_password"
+            name="confirm_password"
+            required
+        ><br><br>
+
+        <button type="submit">SignUp</button>
+
+    </form>
+
+    <p>
+        Already have an account?
+        <a href="{{ url_for('auth.login') }}">Login</a>
+    </p>
+
+</body>
+</html>
