@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}Confirm Delete · Vitalink To-Do{% endblock %}
+
+{% block content %}
+<section class="auth-card">
+    <h1>Delete "{{ todo_list.name }}"?</h1>
+    <p class="muted">
+        This will permanently delete the list and all {{ todo_list.items|length }} item(s) inside it.
+    </p>
+
+    <div class="disclosure-actions">
+        <form method="post" action="{{ url_for('lists.delete_list', list_id=todo_list.id) }}" class="inline-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-danger">Confirm delete</button>
+        </form>
+        <a href="{{ url_for('lists.dashboard') }}" class="btn btn-secondary">Cancel</a>
+    </div>
+</section>
+{% endblock %}
