@@ -3,28 +3,90 @@
 {% block title %}Sign Up · Vitalink To-Do{% endblock %}
 
 {% block content %}
-<section class="auth-card">
-    <h1>Create your account</h1>
-    <p class="muted">Start organizing your lists securely.</p>
+<section class="auth-split">
+    <div class="auth-visual" aria-hidden="true">
+        <div class="visual-copy">
+            <span class="visual-pill">Get Started Free</span>
+            <h2>Built for focused daily execution.</h2>
+            <p>Create dedicated lists, check off tasks in real time, and pick up right where you left off.</p>
+        </div>
 
-    {# TODO(Bernard): Wire up field-level validation, duplicate account errors, and password confirmation #}
-    <form method="post" action="{{ url_for('auth.register') }}" class="stack-form" novalidate>
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <svg class="auth-illustration" viewBox="0 0 420 260" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="30" y="26" width="240" height="175" rx="14" fill="#ffffff" stroke="#dbeafe" stroke-width="2"/>
+            <rect x="52" y="50" width="120" height="12" rx="6" fill="#2563eb" fill-opacity="0.85"/>
+            <rect x="52" y="76" width="180" height="28" rx="7" fill="#eff6ff"/>
+            <rect x="64" y="86" width="110" height="8" rx="4" fill="#2563eb" fill-opacity="0.55"/>
+            <rect x="52" y="116" width="180" height="28" rx="7" fill="#f8fafc" stroke="#e2e8f0"/>
+            <rect x="64" y="126" width="130" height="8" rx="4" fill="#94a3b8"/>
+            <rect x="52" y="156" width="95" height="24" rx="6" fill="#2563eb"/>
+        </svg>
+    </div>
 
-        <label for="email">Email</label>
-        <input id="email" name="email" type="email" required autocomplete="email" placeholder="you@example.com">
+    <div class="auth-card auth-card-elevated">
+        <div class="auth-brand-header">
+            <span class="brand-badge" aria-hidden="true">✓</span>
+            <span class="brand-title">Vitalink To-Do</span>
+        </div>
 
-        <label for="username">Username (optional)</label>
-        <input id="username" name="username" type="text" autocomplete="username" placeholder="yourname">
+        <h1>Create Your Account</h1>
+        <p class="muted">Sign up to start organizing your to-do lists</p>
 
-        <label for="password">Password</label>
-        <input id="password" name="password" type="password" required autocomplete="new-password" placeholder="Choose a strong password">
+        <form method="post" action="{{ url_for('auth.register') }}" class="stack-form" data-validate-auth>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-        <button type="submit" class="btn btn-primary">Sign up</button>
-    </form>
+            <div class="field-group">
+                <label for="email">Email Address</label>
+                <input id="email"
+                       name="email"
+                       type="email"
+                       class="input-soft"
+                       required
+                       autocomplete="email"
+                       placeholder="you@example.com">
+                <span class="field-error" aria-live="polite"></span>
+            </div>
 
-    <p class="auth-switch">
-        Already have an account? <a href="{{ url_for('auth.login') }}">Log in</a>
-    </p>
+            <div class="field-group">
+                <label for="username">Username <span class="muted">(optional)</span></label>
+                <input id="username"
+                       name="username"
+                       type="text"
+                       class="input-soft"
+                       maxlength="80"
+                       autocomplete="username"
+                       placeholder="yourname">
+                <span class="field-error" aria-live="polite"></span>
+            </div>
+
+            <div class="field-group">
+                <label for="reg-password">Password</label>
+                <div class="password-wrapper">
+                    <input id="reg-password"
+                           name="password"
+                           type="password"
+                           class="input-soft"
+                           minlength="8"
+                           required
+                           autocomplete="new-password"
+                           placeholder="At least 8 characters">
+                    <button type="button"
+                            class="password-toggle"
+                            data-toggle-password="reg-password"
+                            aria-label="Show password">
+                        Show
+                    </button>
+                </div>
+                <span class="field-error" aria-live="polite"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">Create Account</button>
+        </form>
+
+        <div class="auth-links-footer">
+            <p class="auth-switch">
+                Already have an account? <a href="{{ url_for('auth.login') }}">Log in</a>
+            </p>
+        </div>
+    </div>
 </section>
 {% endblock %}
