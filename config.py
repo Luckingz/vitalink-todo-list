@@ -29,17 +29,23 @@ class BaseConfig:
 
     SECRET_KEY = os.environ.get("SECRET_KEY", DEFAULT_SECRET_KEY)
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True}
     MAX_CONTENT_LENGTH = 1 * 1024 * 1024
 
     # Session & cookie security
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
-    SESSION_COOKIE_SECURE = os.environ.get("SESSION_COOKIE_SECURE", "0") == "1"
+    _secure_flag = os.environ.get(
+        "SESSION_COOKIE_SECURE",
+        os.environ.get("COOKIE_SECURE", "0"),
+    ).lower()
+    SESSION_COOKIE_SECURE = _secure_flag in ("1", "true", "yes")
     REMEMBER_COOKIE_HTTPONLY = True
     REMEMBER_COOKIE_SAMESITE = "Lax"
     REMEMBER_COOKIE_SECURE = SESSION_COOKIE_SECURE
     REMEMBER_COOKIE_DURATION = timedelta(days=7)
     PERMANENT_SESSION_LIFETIME = timedelta(days=7)
+    SESSION_REFRESH_EACH_REQUEST = True
 
     # CSRF & rate limiting
     WTF_CSRF_ENABLED = True

@@ -14,6 +14,7 @@ from email_validator import EmailNotValidError, validate_email
 from flask import flash, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 from sqlalchemy import func, or_, select
+from sqlalchemy.exc import IntegrityError
 
 from app.auth import auth_bp
 from app.extensions import db, limiter
@@ -114,8 +115,13 @@ def register():
 
         user = User(email=email, username=username)
         user.set_password(password)
-        db.session.add(user)
-        db.session.commit()
+        try:
+            db.session.add(user)
+            db.session.commit()
+        except IntegrityError:
+            db.session.rollback()
+            flash("An account with that email or username already exists.", "error")
+            return render_template("register.html", form=form), 200
 
         flash("Account created. Please log in.", "success")
         return redirect(url_for("auth.login"))
