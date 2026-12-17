@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block title %}Page Not Found · Vitalink To-Do{% endblock %}
+
+{% block content %}
+<section class="auth-card">
+    <h1>404 · Not Found</h1>
+    <p class="muted">The page or resource you requested does not exist.</p>
+    <a href="{{ url_for('lists.dashboard') }}" class="btn btn-primary">Back to my lists</a>
+</section>
+{% endblock %}
