@@ -1,123 +1,166 @@
 """Lists feature & authorization tests (Owners: LuckyME! & Kephar Moses)."""
 
-from app.models import Item, TodoList, User
+from sqlalchemy import select
+
+from app.models import Item, TodoList
 
 
-def _create_user(db, email: str, username: str) -> User:
-    user = User(email=email, username=username)
-    user.set_password("StrongPass123!")
-    db.session.add(user)
-    db.session.commit()
-    return user
-
-
-def _login_as(client, user: User) -> None:
-    """Set Flask-Login session directly so list tests stay decoupled from auth routes."""
-    with client.session_transaction() as sess:
-        sess["_user_id"] = str(user.id)
-        sess["_fresh"] = True
-
-
-def test_create_rename_and_delete_list(client, db):
+def test_create_rename_and_delete_list(client, db, make_user, login):
     """Logged-in user can create, rename, confirm-delete, and delete their own list."""
-    user = _create_user(db, "lucky@example.com", "lucky")
-    _login_as(client, user)
+    user = make_user(email="alice@example.com", username="alice")
+    assert login("alice").status_code == 302
 
-    # Create
-    create_resp = client.post("/lists", data={"name": "  Groceries  "}, follow_redirects=True)
-    assert create_resp.status_code == 200
-    assert b"Groceries" in create_resp.data
+    created = client.post("/lists", data={"name": "  Work  "}, follow_redirects=True)
+    assert created.status_code == 200
+    assert b"Work" in created.data
 
-    todo_list = db.session.query(TodoList).filter_by(user_id=user.id).one()
-    assert todo_list.name == "Groceries"
+    todo_list = db.session.scalar(select(TodoList))
+    assert todo_list is not None
+    assert todo_list.name == "Work"
+    assert todo_list.user_id == user.id
 
-    # Rename
-    rename_resp = client.post(
+    renamed = client.post(
         f"/lists/{todo_list.id}/rename",
-        data={"name": "Weekly Groceries"},
+        data={"name": "Deep work"},
         follow_redirects=True,
     )
-    assert rename_resp.status_code == 200
-    assert b"Weekly Groceries" in rename_resp.data
+    assert renamed.status_code == 200
+    assert b"Deep work" in renamed.data
     db.session.refresh(todo_list)
-    assert todo_list.name == "Weekly Groceries"
+    assert todo_list.name == "Deep work"
 
     # Delete confirmation step (GET)
     confirm_resp = client.get(f"/lists/{todo_list.id}/delete")
     assert confirm_resp.status_code == 200
     assert b"Confirm delete" in confirm_resp.data
-    assert b"Weekly Groceries" in confirm_resp.data
+    assert b"Deep work" in confirm_resp.data
 
-    # Delete (POST) with cascade to items
-    db.session.add(Item(text="Milk", list_id=todo_list.id))
-    db.session.commit()
-
-    delete_resp = client.post(f"/lists/{todo_list.id}/delete", follow_redirects=True)
-    assert delete_resp.status_code == 200
+    deleted = client.post(
+        f"/lists/{todo_list.id}/delete", follow_redirects=True
+    )
+    assert deleted.status_code == 200
     assert db.session.get(TodoList, todo_list.id) is None
-    assert db.session.query(Item).count() == 0
 
 
-def test_list_validation_rejects_blank_or_oversized_names(client, db):
-    """Blank or overly long list names are rejected without mutating data."""
-    user = _create_user(db, "val@example.com", "val")
-    _login_as(client, user)
+def test_create_list_validation(client, db, make_user, login):
+    """Empty and overlong list names are rejected without creating a row."""
+    make_user()
+    login("alice")
 
-    resp_blank = client.post("/lists", data={"name": "   "}, follow_redirects=True)
-    assert resp_blank.status_code == 200
-    assert b"Please enter a list name." in resp_blank.data
-    assert db.session.query(TodoList).count() == 0
+    empty = client.post("/lists", data={"name": "   "}, follow_redirects=True)
+    assert empty.status_code == 200
+    assert b"Please enter a list name." in empty.data
 
-    resp_long = client.post("/lists", data={"name": "x" * 121}, follow_redirects=True)
-    assert resp_long.status_code == 200
-    assert b"120 characters or fewer" in resp_long.data
-    assert db.session.query(TodoList).count() == 0
+    too_long = client.post(
+        "/lists", data={"name": "x" * 121}, follow_redirects=True
+    )
+    assert too_long.status_code == 200
+    assert b"120 characters or fewer" in too_long.data
 
-    existing = TodoList(name="Keep Me", user_id=user.id)
-    db.session.add(existing)
-    db.session.commit()
+    assert db.session.scalar(select(TodoList)) is None
 
-    resp_blank_rename = client.post(
-        f"/lists/{existing.id}/rename",
-        data={"name": "   "},
+
+def test_rename_list_validation(client, db, make_user, login):
+    """A blank rename is rejected and the original name is preserved."""
+    make_user()
+    login("alice")
+    client.post("/lists", data={"name": "Original"}, follow_redirects=True)
+    todo_list = db.session.scalar(select(TodoList))
+
+    response = client.post(
+        f"/lists/{todo_list.id}/rename",
+        data={"name": "  "},
         follow_redirects=True,
     )
-    assert resp_blank_rename.status_code == 200
-    assert b"Please enter a list name." in resp_blank_rename.data
-    db.session.refresh(existing)
-    assert existing.name == "Keep Me"
+    assert response.status_code == 200
+    assert b"Please enter a list name." in response.data
+    db.session.refresh(todo_list)
+    assert todo_list.name == "Original"
 
 
-def test_user_only_sees_and_modifies_own_lists(client, db):
-    """Dashboard shows only current user's lists and blocks cross-user mutations."""
-    alice = _create_user(db, "alice@example.com", "alice")
-    bob = _create_user(db, "bob@example.com", "bob")
+def test_delete_list_cascades_to_items(client, db, make_user, login):
+    """Deleting a list also removes its items."""
+    make_user()
+    login("alice")
+    client.post("/lists", data={"name": "Chores"}, follow_redirects=True)
+    todo_list = db.session.scalar(select(TodoList))
+    item = Item(text="Wash dishes", list_id=todo_list.id)
+    db.session.add(item)
+    db.session.commit()
+    item_id = item.id
 
-    alice_list = TodoList(name="Alice Secret List", user_id=alice.id)
-    bob_list = TodoList(name="Bob Private List", user_id=bob.id)
+    response = client.post(
+        f"/lists/{todo_list.id}/delete", follow_redirects=True
+    )
+    assert response.status_code == 200
+    assert db.session.get(TodoList, todo_list.id) is None
+    assert db.session.get(Item, item_id) is None
+
+
+def test_user_only_sees_own_lists(client, db, make_user, login):
+    """Dashboard displays all lists for the logged-in user and none from others."""
+    alice = make_user(
+        email="alice@example.com", username="alice", password="Password123!"
+    )
+    bob = make_user(
+        email="bob@example.com", username="bob", password="Password123!"
+    )
+
+    alice_list = TodoList(name="Alice private", user_id=alice.id)
+    bob_list = TodoList(name="Bob private", user_id=bob.id)
     db.session.add_all([alice_list, bob_list])
     db.session.commit()
 
-    _login_as(client, alice)
+    login("alice", "Password123!")
+    response = client.get("/")
+    text = response.get_data(as_text=True)
 
-    dashboard = client.get("/")
-    assert dashboard.status_code == 200
-    assert b"Alice Secret List" in dashboard.data
-    assert b"Bob Private List" not in dashboard.data
-
-    assert client.post(f"/lists/{bob_list.id}/rename", data={"name": "Hacked"}).status_code == 403
-    assert client.get(f"/lists/{bob_list.id}/delete").status_code == 403
-    assert client.post(f"/lists/{bob_list.id}/delete").status_code == 403
-
-    db.session.refresh(bob_list)
-    assert bob_list.name == "Bob Private List"
-
-    assert client.post("/lists/99999/rename", data={"name": "Missing"}).status_code == 404
+    assert response.status_code == 200
+    assert "Alice private" in text
+    assert "Bob private" not in text
 
 
-def test_signed_out_user_cannot_mutate_lists(client, db):
+def test_cannot_rename_or_delete_another_users_list(
+    client, db, make_user, login
+):
+    """Accessing another user's list is denied and changes nothing."""
+    make_user(email="alice@example.com", username="alice")
+    bob = make_user(email="bob@example.com", username="bob")
+    bob_list = TodoList(name="Bob private", user_id=bob.id)
+    db.session.add(bob_list)
+    db.session.commit()
+    bob_list_id = bob_list.id
+
+    login("alice")
+
+    assert (
+        client.post(
+            f"/lists/{bob_list_id}/rename", data={"name": "Hijacked"}
+        ).status_code
+        == 403
+    )
+    assert client.get(f"/lists/{bob_list_id}/delete").status_code == 403
+    assert client.post(f"/lists/{bob_list_id}/delete").status_code == 403
+
+    db.session.expire_all()
+    untouched = db.session.get(TodoList, bob_list_id)
+    assert untouched is not None
+    assert untouched.name == "Bob private"
+
+
+def test_missing_list_returns_404(client, make_user, login):
+    """Renaming or deleting a nonexistent list is a 404."""
+    make_user()
+    login("alice")
+
+    assert client.post("/lists/9999/rename", data={"name": "Nope"}).status_code == 404
+    assert client.get("/lists/9999/delete").status_code == 404
+    assert client.post("/lists/9999/delete").status_code == 404
+
+
+def test_signed_out_user_cannot_mutate_lists(client, db, make_user):
     """Signed-out requests to list endpoints are redirected to login."""
-    owner = _create_user(db, "owner@example.com", "owner")
+    owner = make_user(email="owner@example.com", username="owner")
     todo_list = TodoList(name="Owner List", user_id=owner.id)
     db.session.add(todo_list)
     db.session.commit()

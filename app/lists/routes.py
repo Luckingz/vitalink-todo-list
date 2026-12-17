@@ -4,7 +4,7 @@ Functional requirements covered:
 1. A logged-in user can create a new list with a name.
 2. The user can rename a list.
 3. The user can delete a list, with a confirmation step.
-4. The user sees all of their own lists, and only their own.
+4. The dashboard only ever shows the current user's own lists.
 """
 
 from flask import flash, redirect, render_template, request, url_for
@@ -12,8 +12,8 @@ from flask_login import current_user, login_required
 
 from app.extensions import db
 from app.lists import lists_bp
+from app.models import TodoList
 from app.models.ownership import get_owned_list_or_404, get_user_lists
-from app.models.todo_list import TodoList
 
 MAX_LIST_NAME_LENGTH = 120
 
@@ -42,12 +42,13 @@ def create_list():
     """Create a new to-do list owned by current_user."""
     name, error = _validate_list_name(request.form.get("name"))
     if error:
-        flash(error, "danger")
+        flash(error, "error")
         return redirect(url_for("lists.dashboard"))
 
     todo_list = TodoList(name=name, user_id=current_user.id)
     db.session.add(todo_list)
     db.session.commit()
+
     flash(f'List "{todo_list.name}" created.', "success")
     return redirect(url_for("lists.dashboard"))
 
@@ -59,11 +60,12 @@ def rename_list(list_id: int):
     todo_list = get_owned_list_or_404(list_id, current_user.id)
     name, error = _validate_list_name(request.form.get("name"))
     if error:
-        flash(error, "danger")
+        flash(error, "error")
         return redirect(url_for("lists.dashboard"))
 
     todo_list.name = name
     db.session.commit()
+
     flash(f'List renamed to "{todo_list.name}".', "success")
     return redirect(url_for("lists.dashboard"))
 
@@ -79,5 +81,6 @@ def delete_list(list_id: int):
     deleted_name = todo_list.name
     db.session.delete(todo_list)
     db.session.commit()
-    flash(f'List "{deleted_name}" deleted.', "info")
+
+    flash(f'List "{deleted_name}" and all of its items were deleted.', "info")
     return redirect(url_for("lists.dashboard"))
