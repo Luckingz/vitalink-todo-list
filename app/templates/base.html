@@ -13,7 +13,7 @@
             <nav class="nav-links" aria-label="Primary navigation">
                 {% if current_user.is_authenticated %}
                     <span class="nav-user">{{ current_user.username or current_user.email }}</span>
-                    <form method="post" action="{{ url_for('auth.logout') }}" class="inline-form">
+                    <form method="post" action="{{ url_for('auth.logout') }}" class="inline-form" data-confirm="Are you sure you want to log out">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <button type="submit" class="btn btn-secondary">Log out</button>
                     </form>
