@@ -19,6 +19,7 @@ wheels/
 *.egg-info/
 .installed.cfg
 *.egg
+.env
 
 # Virtual environments
 venv/
@@ -48,3 +49,4 @@ htmlcov/
 .idea/
 .DS_Store
 Thumbs.db
+.neon

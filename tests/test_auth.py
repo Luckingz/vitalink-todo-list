@@ -66,16 +66,17 @@ def test_signup_validation_errors(client):
     assert empty.status_code == 200
     assert "Email is required" in empty_text
     assert "Password is required" in empty_text
+    assert "Username is required" in empty_text
 
     bad_email = client.post(
         "/auth/register",
-        data={"email": "not-an-email", "password": "Password123!"},
+        data={"email": "not-an-email", "username": "someone", "password": "Password123!"},
     )
     assert "valid email address" in bad_email.get_data(as_text=True)
 
     short_password = client.post(
         "/auth/register",
-        data={"email": "short@example.com", "password": "short"},
+        data={"email": "short@example.com", "username": "shorty", "password": "short"},
     )
     assert "at least 8 characters" in short_password.get_data(as_text=True)
 
@@ -94,7 +95,7 @@ def test_signup_rejects_overlong_password(client):
     """Passwords beyond bcrypt's 72-byte limit are rejected clearly."""
     response = client.post(
         "/auth/register",
-        data={"email": "long@example.com", "password": "a" * 73},
+        data={"email": "long@example.com", "username": "longpass", "password": "a" * 73},
     )
     assert response.status_code == 200
     assert "Password is too long" in response.get_data(as_text=True)
@@ -221,3 +222,13 @@ def test_signed_out_visitors_are_redirected_to_login(client):
     assert response.status_code == 302
     assert "/auth/login" in response.headers["Location"]
     assert "next=" in response.headers["Location"]
+
+def test_signup_requires_username(client, db):
+    """An email and password alone are not enough; a username is mandatory."""
+    response = client.post(
+        "/auth/register",
+        data={"email": "nouser@example.com", "password": "Password123!"},
+    )
+    assert response.status_code == 200
+    assert "Username is required" in response.get_data(as_text=True)
+    assert db.session.scalar(select(func.count()).select_from(User)) == 0
