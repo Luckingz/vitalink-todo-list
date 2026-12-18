@@ -1,147 +1,146 @@
-# Vitalink To-Do List Web App
+# Vitalink To-Do
 
-A multi-user to-do list web application built with **Flask**, **PostgreSQL**, and **SQLAlchemy**, structured for collaborative team development and public HTTPS deployment.
+A multi-user to-do list web app with accounts. Users sign up, create lists, add items and tick them off; everything is stored on the server so it follows them across browsers and devices.
 
----
-
-## Live Deployment & Submission Deliverables
-
-- **Live URL:** _TBD (deploy `main` to Render / Railway / Fly.io over HTTPS)_
+- **Live URL:** https://vitalink-todo-list-ojju.vercel.app/
 - **Repository:** https://github.com/Luckingz/vitalink-todo-list
-- **Test Account (for judges):** _TBD — create after deployment with >= 1 list and a mix of open & done items_
-- **Known Issues:** _None currently known. Auth, lists, items and cross-user isolation are implemented and covered by pytest on SQLite and PostgreSQL._
+- **Test account (for judges):**
+  - Email: `<TEST_ACCOUNT_EMAIL>`
+  - Username: `<TEST_ACCOUNT_USERNAME>`
+  - Password: `<TEST_ACCOUNT_PASSWORD>`
+  - The account has several lists with a mix of done and open items.
 
 ---
 
-## Tech Stack & Hosting
+## What was built
 
-- **Backend:** Python, Flask 3.1, Flask-SQLAlchemy, Flask-Migrate (Alembic), Flask-Login, Flask-Bcrypt, Flask-WTF (CSRF), Flask-Limiter
-- **Database:** PostgreSQL (`psycopg` v3) in development/production; SQLite in-memory for fast `pytest` runs
-- **Frontend:** Jinja2 server-rendered templates + responsive CSS (mobile & desktop)
-- **WSGI Server:** Gunicorn (`Procfile` included)
+**Authentication**
+- Sign up with email, username and password (all required). Log in with either email or username.
+- Log out, and a session that persists across refreshes until logout or expiry.
+- Signed-out visitors are redirected to the login page and cannot reach any list data.
+- Clear errors for empty fields, invalid email, short passwords, wrong credentials and duplicate email or username.
 
-### Implementation Status
+**Lists**
+- Create, rename and delete lists. Deleting asks for confirmation first.
+- Each user sees only their own lists.
 
-- **Authentication:** sign up, log in/out, permanent sessions, safe `next` redirects and clear validation errors.
-- **Lists:** create, rename and delete (with confirmation); users only ever see their own lists.
-- **Items:** add, edit text, toggle done/open, delete, visual done styling, done items sorted last, and open-item counts per list.
-- **Authorization:** every list/item lookup is ownership-scoped; cross-user URL or POST attempts return `403`/`404`.
-- **Database:** PostgreSQL via `DATABASE_URL`; Alembic migration committed under `migrations/`; SQLite in-memory for tests.
-- **Tests:** `pytest` covers auth, lists, items, persistence and cross-user isolation on SQLite or PostgreSQL.
+**Items**
+- Add, edit and delete items.
+- Mark items done and un-done. Done items are visibly different and sorted below open ones.
+- Each list shows how many items are still open.
 
-> Tags, priorities and due dates are **not** part of the confirmed scaffold contract in this repository, so they are intentionally not implemented here. The shared roadmap and the 12/14 December meeting notes were not available during this work; confirm scope with the roadmap/PR lead before adding extra fields.
+**Data and security**
+- Lists and items live in a PostgreSQL database on the server, so any browser or device shows the same data.
+- Every list and item lookup is scoped to the logged-in owner. Trying another user's URL or request returns 403/404.
+- Passwords are stored as bcrypt hashes, never in plain text.
+- CSRF protection on every form, rate limiting on login and sign-up, security headers, and secure cookies over HTTPS.
+- Secrets are read from environment variables and are not stored in the repository.
 
----
+**Responsive:** server-rendered pages with CSS that works on phones and desktop browsers.
 
-## Project Structure
-
-```text
-vitalink-todo-list/
-├── .github/
-│   ├── PULL_REQUEST_TEMPLATE.md   # PR checklist targeting develop/main
-│   └── workflows/ci.yml           # Automated pytest run on push/PR
-├── app/
-│   ├── __init__.py                # Flask app factory, extensions, security headers
-│   ├── extensions.py              # db, migrate, login_manager, bcrypt, csrf, limiter
-│   ├── auth/                      # Bernard: signup, login, logout, session persistence
-│   ├── lists/                     # LuckyME!: create, rename, delete, view own lists
-│   ├── items/                     # Clem & RiskMarshal: add, edit, toggle done, delete, counts
-│   ├── models/                    # Data Lead: User, TodoList, Item, ownership helpers
-│   ├── static/                    # Responsive CSS & progressive JS
-│   └── templates/                 # base, auth, dashboard, and error templates
-├── migrations/                    # Alembic schema migrations (Data Lead)
-├── tests/                         # Kephar Moses (QA) & feature tests
-├── config.py                      # Environment configs (development, testing, production)
-├── run.py                         # WSGI entrypoint
-├── Procfile                       # Gunicorn startup command for cloud hosting
-├── requirements.txt               # UTF-8 pinned dependencies
-└── .env.example                   # Template environment variables (NEVER commit .env)
-```
+**Stretch goal:** automated tests run on every push through GitHub Actions (`.github/workflows/ci.yml`).
 
 ---
 
-## Team Ownership & Branching Workflow
+## Stack and hosting
 
-All feature branches **must** branch off `develop` and target `develop` via Pull Request.
-**Do NOT commit or push directly to `main`.** `LuckyME!` reviews and merges feature PRs into `develop`, and merges `develop` into `main` once QA passes.
-
-| Role / Owner | Suggested Branch | Owned Modules | Responsibilities |
-|---|---|---|---|
-| **LuckyME!** (PR Lead & Lists) | `feature/lists` | `app/lists/`, `dashboard.html` | Create/rename/delete lists (with confirmation), view own lists, review & merge PRs (`feature/*` -> `develop` -> `main`) |
-| **Bernard** (Authentication) | `feature/auth` | `app/auth/`, `login.html`, `register.html` | Sign up, log in/out, session persistence across refreshes, login redirect for signed-out users, clear error messages |
-| **Clem & RiskMarshal** (Items) | `feature/items` | `app/items/`, item section in `dashboard.html` | Add item, edit text, toggle done/open, visual done styling, delete item, open-item count per list |
-| **Data Lead** (`~_`) | `feature/data` | `app/models/`, `migrations/` | PostgreSQL setup, Alembic migrations, server persistence, strict cross-user isolation (403/404 on IDOR attempts) |
-| **Kephar Moses** (QA) | `feature/qa-tests` | `tests/` | Automated pytest coverage for Auth, Lists, Items, and Data isolation + end-to-end verification |
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for step-by-step Git commands.
+| Part | Choice |
+|---|---|
+| Backend | Python 3, Flask 3.1 |
+| Database | PostgreSQL, hosted on [Neon](https://neon.com) |
+| ORM and migrations | Flask-SQLAlchemy, Flask-Migrate (Alembic) |
+| Auth and security | Flask-Login, Flask-Bcrypt, Flask-WTF (CSRF), Flask-Limiter |
+| Frontend | Jinja2 templates, plain CSS |
+| Hosting | [Vercel](https://vercel.com) (entrypoint `index.py`) |
+| Tests | pytest |
 
 ---
 
-## Running Locally
+## Run it locally
 
-### 1. Prerequisites
-- Python 3.11+
-- PostgreSQL installed and running locally
-- Git
+You need Python 3.11+ and Git. PostgreSQL is optional: without a `DATABASE_URL`, the app uses a local SQLite file.
 
-### 2. Clone & Checkout `develop`
 ```bash
 git clone https://github.com/Luckingz/vitalink-todo-list.git
 cd vitalink-todo-list
-git checkout develop
-```
 
-### 3. Create Virtual Environment & Install Dependencies
-```bash
 python -m venv .venv
-# Linux / macOS:
-source .venv/bin/activate
-# Windows PowerShell:
-# .\.venv\Scripts\Activate.ps1
-
+source .venv/bin/activate        # Windows PowerShell: .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+
+cp .env.example .env             # then edit .env (see below)
+flask --app run.py db upgrade    # creates the tables
+flask --app run.py run --debug
 ```
 
-### 4. Configure Environment Variables
+Open http://127.0.0.1:5000 (use `--port 5001` if port 5000 is busy).
+
+In `.env`, set a random secret:
+
 ```bash
-cp .env.example .env
+python -c "import secrets; print(secrets.token_hex(32))"
 ```
-Edit `.env` and set a random `SECRET_KEY` and your PostgreSQL `DATABASE_URL`:
+
+To use PostgreSQL locally, also set, for example:
+
 ```env
-FLASK_APP=run.py
-FLASK_CONFIG=development
-SECRET_KEY=<generate-with-secrets-token_hex(32)>
 DATABASE_URL=postgresql+psycopg://postgres:postgres@localhost:5432/vitalink_todo
 ```
 
-### 5. Initialize the Database
-Create the PostgreSQL database (`vitalink_todo`), then apply the committed migration:
-```bash
-flask db upgrade
-```
-Only the Data Lead should create new migrations (`flask db init` / `flask db migrate`) and commit them to `develop`.
+### Run the tests
 
-### 6. Run the App
-```bash
-flask run
-```
-Visit `http://127.0.0.1:5000`.
-
-### 7. Run Tests
 ```bash
 pytest -v
 ```
-Tests use fast in-memory SQLite by default. To run the same suite against PostgreSQL, set a dedicated test database whose name contains `test` (the fixture refuses to drop tables in any other database):
-```bash
-export TEST_DATABASE_URL="postgresql+psycopg://postgres:postgres@localhost:5432/vitalink_test"
-pytest -v
+
+Tests use in-memory SQLite by default and cover authentication, lists, items, persistence and cross-user isolation.
+
+---
+
+## Deployment (Vercel + Neon)
+
+1. Create a Postgres database on Neon and copy its connection string.
+2. In the Vercel project, set these environment variables:
+   - `DATABASE_URL`: the Neon connection string
+   - `SECRET_KEY`: a random value of at least 32 characters
+   - `FLASK_CONFIG=production`
+   - `SESSION_COOKIE_SECURE=1`
+3. Create the tables once from your own machine:
+   ```bash
+   DATABASE_URL="<neon-connection-string>" flask --app run.py db upgrade
+   ```
+4. Push to the production branch. Dependencies come from `pyproject.toml`, and `index.py` exposes the Flask `app`.
+
+---
+
+## Project layout
+
+```text
+app/
+  auth/        sign up, log in, log out
+  lists/       create, rename, delete, dashboard
+  items/       add, edit, toggle, delete
+  models/      User, TodoList, Item and ownership helpers
+  templates/   Jinja2 pages
+  static/      CSS and JS
+migrations/    Alembic migrations
+tests/         pytest suite
+config.py      development, testing and production configs
+run.py         WSGI app
+index.py       Vercel entrypoint
 ```
 
 ---
 
-## Security & Deployment Guidelines
+## Known issues
 
-1. **Passwords:** Always use `User.set_password()` (`bcrypt`); never store plaintext passwords.
-2. **Secrets:** Never commit `.env` or API keys. Set `SECRET_KEY`, `DATABASE_URL`, and `FLASK_CONFIG=production` in your hosting provider's environment settings.
-3. **HTTPS:** Production enforces `SESSION_COOKIE_SECURE=True` and `ProxyFix` for HTTPS reverse proxies.
-4. **Authorization:** Always fetch lists and items via `get_owned_list_or_404` / `get_owned_item_or_404` so users can never read or modify another user's data.
+- **Rate limiting is per instance.** Limits are stored in memory by default. On Vercel's serverless platform each instance counts separately, so limits are looser than configured. Setting `RATELIMIT_STORAGE_URI` to a Redis instance fixes this.
+- **First request can be slow.** The free database and serverless functions can be asleep when idle, so the first page load after a quiet period may take a few seconds.
+- **No password reset.** There is no email-based reset or social login.
+- **Username is required in the app, not the database.** The `users.username` column is still nullable, so accounts created before this rule may not have one.
+
+---
+
+## Team
+
+Built by the Vitalink team: LuckyME! (lists, PR lead), Bernard (authentication), Clem and RiskMarshal (items), the Data Lead (database and migrations) and Kephar Moses (QA).
