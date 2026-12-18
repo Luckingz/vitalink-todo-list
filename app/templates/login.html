@@ -11,7 +11,6 @@
             <p>Organize daily tasks, track open priorities, and keep your workflow synced across desktop and mobile.</p>
         </div>
 
-        <!-- Clean inline SVG productivity illustration matching the team layout inspo -->
         <svg class="auth-illustration" viewBox="0 0 420 260" fill="none" xmlns="http://www.w3.org/2000/svg">
             <rect x="24" y="20" width="230" height="175" rx="14" fill="#ffffff" stroke="#dbeafe" stroke-width="2"/>
             <rect x="44" y="42" width="110" height="12" rx="6" fill="#2563eb" fill-opacity="0.85"/>
@@ -27,7 +26,6 @@
             <rect x="44" y="148" width="16" height="16" rx="4" stroke="#94a3b8" stroke-width="2"/>
             <rect x="70" y="151" width="155" height="10" rx="5" fill="#cbd5e1"/>
 
-            <!-- Floating progress card -->
             <rect x="210" y="110" width="185" height="120" rx="14" fill="#ffffff" stroke="#bfdbfe" stroke-width="2"/>
             <circle cx="242" cy="144" r="14" fill="#eff6ff"/>
             <path d="M237 144L241 148L248 140" stroke="#2563eb" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -48,7 +46,7 @@
         <h1>Welcome Back</h1>
         <p class="muted">Log in to continue managing your lists and tasks</p>
 
-        <form method="post" action="{{ url_for('auth.login') }}" class="stack-form" data-validate-auth>
+        <form method="post" action="{{ url_for('auth.login', next=request.args.get('next')) }}" class="stack-form" novalidate>
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
             <div class="field-group">
@@ -57,8 +55,11 @@
                        name="identifier"
                        type="text"
                        class="input-soft"
+                       value="{{ identifier or '' }}"
+                       maxlength="255"
                        required
                        autocomplete="username"
+                       autofocus
                        placeholder="you@example.com">
                 <span class="field-error" aria-live="polite"></span>
             </div>

@@ -31,7 +31,7 @@
         <h1>Create Your Account</h1>
         <p class="muted">Sign up to start organizing your to-do lists</p>
 
-        <form method="post" action="{{ url_for('auth.register') }}" class="stack-form" data-validate-auth>
+        <form method="post" action="{{ url_for('auth.register') }}" class="stack-form" novalidate>
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
             <div class="field-group">
@@ -40,6 +40,8 @@
                        name="email"
                        type="email"
                        class="input-soft"
+                       value="{{ form.email or '' }}"
+                       maxlength="255"
                        required
                        autocomplete="email"
                        placeholder="you@example.com">
@@ -52,6 +54,7 @@
                        name="username"
                        type="text"
                        class="input-soft"
+                       value="{{ form.username or '' }}"
                        maxlength="80"
                        autocomplete="username"
                        placeholder="yourname">
@@ -66,6 +69,7 @@
                            type="password"
                            class="input-soft"
                            minlength="8"
+                           maxlength="72"
                            required
                            autocomplete="new-password"
                            placeholder="At least 8 characters">
@@ -76,6 +80,7 @@
                         Show
                     </button>
                 </div>
+                <p class="field-hint">Use at least 8 characters.</p>
                 <span class="field-error" aria-live="polite"></span>
             </div>
 

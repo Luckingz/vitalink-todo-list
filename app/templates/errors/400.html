@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block title %}Bad Request · Vitalink To-Do{% endblock %}
+
+{% block content %}
+<section class="auth-card">
+    <h1>400 · Bad Request</h1>
+    <p class="muted">{{ reason or "The request could not be processed. Please go back and try again." }}</p>
+    <a href="{{ url_for('lists.dashboard') }}" class="btn btn-primary">Back to my lists</a>
+</section>
+{% endblock %}
