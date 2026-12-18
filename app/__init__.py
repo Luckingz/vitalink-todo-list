@@ -16,7 +16,12 @@ def create_app(config_name: str | None = None) -> Flask:
     load_dotenv()
 
     app = Flask(__name__)
-    env_name = config_name or os.environ.get("FLASK_CONFIG", "development")
+    default_env = (
+        "production"
+        if os.environ.get("VERCEL") == "1" or os.environ.get("VERCEL_ENV")
+        else "development"
+    )
+    env_name = config_name or os.environ.get("FLASK_CONFIG") or default_env
     cfg = config_by_name.get(env_name, config_by_name["development"])
     app.config.from_object(cfg)
 

@@ -14,7 +14,7 @@
         <input id="email" name="email" type="email" value="{{ form.email or '' }}" maxlength="255" required autocomplete="email" placeholder="you@example.com">
 
         <label for="username">Username (optional)</label>
-        <input id="username" name="username" type="text" value="{{ form.username or '' }}" maxlength="80" autocomplete="username" placeholder="yourname">
+        <input id="username" name="username" type="text" value="{{ form.username or '' }}" maxlength="80" required autocomplete="username" placeholder="yourname">
 
         <label for="password">Password</label>
         <input id="password" name="password" type="password" minlength="8" maxlength="72" required autocomplete="new-password" placeholder="At least 8 characters">

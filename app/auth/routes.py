@@ -81,14 +81,15 @@ def register():
             except EmailNotValidError:
                 errors.append("Enter a valid email address.")
 
-        username = raw_username.lower() or None
-        if username:
-            if len(username) > MAX_USERNAME_LENGTH:
-                errors.append(
-                    f"Username must be at most {MAX_USERNAME_LENGTH} characters."
-                )
-            elif any(character.isspace() for character in username):
-                errors.append("Username cannot contain spaces.")
+        username = raw_username.lower()
+        if not username:
+            errors.append("Username is required.")
+        elif len(username) > MAX_USERNAME_LENGTH:
+            errors.append(
+                f"Username must be at most {MAX_USERNAME_LENGTH} characters."
+            )
+        elif any(character.isspace() for character in username):
+            errors.append("Username cannot contain spaces.")
 
         if not password:
             errors.append("Password is required.")
